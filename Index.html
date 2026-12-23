@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Microsoft Entra admin center - SSPR Lab Simulator</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif; }
+  body { background: #f5f5f5; color: #242424; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+  
+  /* Top Azure / Entra Bar */
+  .topbar { height: 40px; background: #0078d4; color: #fff; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; font-size: 13px; flex-shrink: 0; }
+  .topbar-left { display: flex; align-items: center; gap: 12px; }
+  .hamburger { cursor: pointer; font-size: 16px; padding: 4px 6px; border-radius: 3px; }
+  .hamburger:hover { background: rgba(255,255,255,0.15); }
+  .brand { font-weight: 600; font-size: 14px; letter-spacing: 0.2px; }
+  .search-box { background: rgba(255,255,255,0.2); border-radius: 3px; padding: 4px 10px; width: 320px; display: flex; align-items: center; gap: 6px; color: #eef6fc; font-size: 12px; }
+  .topbar-right { display: flex; align-items: center; gap: 14px; font-size: 12px; }
+  .user-pill { display: flex; align-items: center; gap: 8px; cursor: pointer; padding: 3px 8px; border-radius: 3px; }
+  .user-pill:hover { background: rgba(255,255,255,0.15); }
+  .avatar { width: 24px; height: 24px; border-radius: 50%; background: #004578; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 11px; }
+
+  /* Mode Switcher Banner */
+  .lab-banner { background: #102a43; color: #fff; padding: 6px 16px; display: flex; align-items: center; justify-content: space-between; font-size: 12px; border-bottom: 1px solid #243b53; flex-shrink: 0; }
+  .lab-tabs { display: flex; gap: 8px; }
+  .lab-tab { background: #243b53; color: #d9e2ec; border: 1px solid #334e68; padding: 4px 12px; border-radius: 3px; cursor: pointer; font-size: 12px; font-weight: 600; }
+  .lab-tab.active { background: #0078d4; color: #fff; border-color: #3aa0f3; }
+  .lab-status { display: flex; align-items: center; gap: 12px; }
+  .badge { padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; }
+  .badge-off { background: #486581; color: #f0f4f8; }
+  .badge-on { background: #107c10; color: #fff; }
+
+  /* Main Layout */
+  .workspace { display: flex; flex: 1; overflow: hidden; }
+  
+  /* Left Navigation Sidebar */
+  .sidebar { width: 230px; background: #ffffff; border-right: 1px solid #e1dfdd; display: flex; flex-direction: column; overflow-y: auto; flex-shrink: 0; }
+  .blade-header-mini { padding: 14px 16px; border-bottom: 1px solid #edebe9; }
+  .blade-header-mini h2 { font-size: 15px; font-weight: 600; color: #242424; }
+  .blade-header-mini p { font-size: 11px; color: #605e5c; margin-top: 2px; }
+  .nav-group { padding: 8px 0; border-bottom: 1px solid #edebe9; }
+  .nav-group-title { padding: 6px 16px; font-size: 11px; font-weight: 600; color: #605e5c; text-transform: uppercase; letter-spacing: 0.4px; }
+  .nav-item { padding: 8px 16px 8px 20px; font-size: 13px; color: #323130; cursor: pointer; display: flex; align-items: center; gap: 10px; border-left: 3px solid transparent; }
+  .nav-item:hover { background: #f3f2f1; }
+  .nav-item.active { background: #edebe9; border-left-color: #0078d4; font-weight: 600; color: #0078d4; }
+
+  /* Main Blade Content */
+  .main-pane { flex: 1; background: #ffffff; display: flex; flex-direction: column; overflow-y: auto; }
+  .breadcrumb { padding: 10px 24px 0; font-size: 12px; color: #0078d4; }
+  .breadcrumb span { color: #605e5c; }
+  .blade-title-bar { padding: 8px 24px 14px; border-bottom: 1px solid #edebe9; }
+  .blade-title-bar h1 { font-size: 20px; font-weight: 600; color: #242424; }
+  .blade-title-bar p { font-size: 12px; color: #605e5c; margin-top: 2px; }
+
+  /* Command Bar */
+  .command-bar { padding: 8px 24px; border-bottom: 1px solid #edebe9; display: flex; gap: 12px; background: #faf9f8; align-items: center; }
+  .cmd-btn { background: transparent; border: none; padding: 6px 10px; font-size: 13px; color: #323130; cursor: pointer; display: flex; align-items: center; gap: 6px; border-radius: 2px; }
+  .cmd-btn:hover:not(:disabled) { background: #edebe9; }
+  .cmd-btn.primary { background: #0078d4; color: #fff; font-weight: 600; }
+  .cmd-btn.primary:hover:not(:disabled) { background: #106ebe; }
+  .cmd-btn:disabled { color: #a19f9d; cursor: not-allowed; }
+
+  /* Content Area */
+  .content-body { padding: 20px 24px; max-width: 820px; }
+  .section-label { font-size: 13px; font-weight: 600; color: #323130; margin-bottom: 8px; display: block; }
+  .help-text { font-size: 12px; color: #605e5c; margin-bottom: 14px; line-height: 1.45; }
+
+  /* Azure Segmented Buttons */
+  .seg-group { display: inline-flex; border: 1px solid #8a8886; border-radius: 2px; overflow: hidden; margin-bottom: 18px; }
+  .seg-btn { padding: 6px 20px; font-size: 13px; background: #fff; border: none; border-right: 1px solid #8a8886; cursor: pointer; color: #323130; min-width: 95px; }
+  .seg-btn:last-child { border-right: none; }
+  .seg-btn.selected { background: #0078d4; color: #fff; font-weight: 600; }
+
+  /* Form Controls */
+  .form-row { margin-bottom: 18px; }
+  .checkbox-row { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; font-size: 13px; cursor: pointer; }
+  .checkbox-row input { width: 16px; height: 16px; accent-color: #0078d4; cursor: pointer; }
+  .num-input { width: 70px; padding: 5px 8px; border: 1px solid #8a8886; border-radius: 2px; font-size: 13px; }
+  .select-box { padding: 6px 10px; border: 1px solid #8a8886; border-radius: 2px; font-size: 13px; min-width: 260px; background: #fff; }
+  
+  /* Info Callout */
+  .callout { background: #f3f2f1; border-left: 4px solid #0078d4; padding: 12px 14px; font-size: 12px; color: #323130; margin-bottom: 18px; line-height: 1.45; }
+  .callout.warn { background: #fff4ce; border-left-color: #ffb900; }
+  .callout.success { background: #dff6dd; border-left-color: #107c10; }
+
+  /* Right Lab Guide Drawer */
+  .guide-panel { width: 320px; background: #faf9f8; border-left: 1px solid #e1dfdd; padding: 16px; overflow-y: auto; flex-shrink: 0; }
+  .guide-panel h3 { font-size: 14px; font-weight: 600; color: #0078d4; margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between; }
+  .step-card { background: #fff; border: 1px solid #e1dfdd; border-radius: 4px; padding: 10px 12px; margin-bottom: 10px; font-size: 12px; }
+  .step-card.done { border-left: 4px solid #107c10; background: #f8fdf8; }
+  .step-title { font-weight: 600; margin-bottom: 4px; color: #242424; display: flex; justify-content: space-between; }
+  .step-desc { color: #605e5c; line-height: 1.4; }
+
+  /* Table */
+  table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; }
+  th { text-align: left; padding: 8px 10px; border-bottom: 1px solid #edebe9; color: #605e5c; font-weight: 600; font-size: 12px; }
+  td { padding: 10px; border-bottom: 1px solid #edebe9; }
+
+  /* End-User Portal Simulation View */
+  .enduser-container { flex: 1; background: linear-gradient(135deg, #e6f2fb 0%, #f3f2f1 100%); display: flex; align-items: center; justify-content: center; padding: 20px; overflow-y: auto; }
+  .ms-card { background: #fff; width: 100%; max-width: 440px; padding: 36px 40px; box-shadow: 0 2px 12px rgba(0,0,0,0.12); border-radius: 2px; }
+  .ms-logo { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 600; color: #5e5e5e; margin-bottom: 18px; }
+  .ms-squares { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; width: 18px; height: 18px; }
+  .ms-sq1 { background: #f25022; } .ms-sq2 { background: #7fba00; } .ms-sq3 { background: #00a4ef; } .ms-sq4 { background: #ffb900; }
+  .ms-card h2 { font-size: 22px; font-weight: 600; color: #1b1b1b; margin-bottom: 8px; }
+  .ms-card p { font-size: 13px; color: #323130; margin-bottom: 16px; line-height: 1.4; }
+  .ms-input { width: 100%; border: none; border-bottom: 1px solid #666; padding: 8px 2px; font-size: 14px; margin-bottom: 16px; outline: none; }
+  .ms-input:focus { border-bottom: 2px solid #0067b8; }
+  .ms-btn-row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+  .ms-btn { padding: 7px 24px; font-size: 13px; border: none; cursor: pointer; }
+  .ms-btn.primary { background: #0067b8; color: #fff; }
+  .ms-btn.primary:hover { background: #005da6; }
+  .ms-btn.secondary { background: #cccccc; color: #000; }
+  .ms-link { color: #0067b8; font-size: 12px; text-decoration: none; cursor: pointer; display: inline-block; margin-bottom: 12px; }
+  .ms-link:hover { text-decoration: underline; }
+
+  /* Toast notification */
+  .toast { position: fixed; top: 82px; right: 340px; background: #dff6dd; border: 1px solid #107c10; color: #107c10; padding: 10px 16px; border-radius: 3px; font-size: 13px; font-weight: 600; box-shadow: 0 2px 8px rgba(0,0,0,0.15); display: none; z-index: 100; }
+</style>
+</head>
+<body>
+
+  <!-- Top Bar -->
+  <div class="topbar">
+    <div class="topbar-left">
+      <span class="hamburger">&#9776;</span>
+      <span class="brand">Microsoft Entra admin center</span>
+      <div class="search-box">&#128269; Search resources, services, and docs (G+/)</div>
+    </div>
+    <div class="topbar-right">
+      <span>Contoso Lab Tenant (Entra ID Free)</span>
+      <div class="user-pill">
+        <span>admin@contosolab.onmicrosoft.com</span>
+        <div class="avatar">GA</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lab Mode Switcher -->
+  <div class="lab-banner">
+    <div class="lab-tabs">
+      <button class="lab-tab active" id="tab-admin" onclick="switchView('admin')">1. Admin Portal (entra.microsoft.com)</button>
+      <button class="lab-tab" id="tab-user" onclick="switchView('user')">2. Test End-User Portal (aka.ms/sspr &amp; mysignins)</button>
+    </div>
+    <div class="lab-status">
+      <span>SSPR Policy Status: <span id="status-badge" class="badge badge-off">None (Disabled)</span></span>
+      <button class="lab-tab" onclick="resetLab()" style="background:#5c2d91; border-color:#8764b8;">Reset Lab</button>
+    </div>
+  </div>
+
+  <div id="toast" class="toast">Configuration saved successfully!</div>
+
+  <!-- VIEW 1: ADMIN PORTAL -->
+  <div class="workspace" id="admin-workspace">
+    <!-- Left Sidebar -->
+    <div class="sidebar">
+      <div class="blade-header-mini">
+        <h2>Password reset</h2>
+        <p>Microsoft Entra ID</p>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-title">Manage</div>
+        <div class="nav-item active" data-blade="properties" onclick="selectBlade('properties', this)">Properties</div>
+        <div class="nav-item" data-blade="methods" onclick="selectBlade('methods', this)">Authentication methods</div>
+        <div class="nav-item" data-blade="registration" onclick="selectBlade('registration', this)">Registration</div>
+        <div class="nav-item" data-blade="notifications" onclick="selectBlade('notifications', this)">Notifications</div>
+        <div class="nav-item" data-blade="customization" onclick="selectBlade('customization', this)">Customization</div>
+        <div class="nav-item" data-blade="onprem" onclick="selectBlade('onprem', this)">On-premises integration</div>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-title">Troubleshooting + Support</div>
+        <div class="nav-item" data-blade="audit" onclick="selectBlade('audit', this)">Audit logs</div>
+      </div>
+    </div>
+
+    <!-- Center Blade -->
+    <div class="main-pane">
+      <div class="breadcrumb">Home &gt; Protection &gt; Password reset &gt; <span id="crumb-current">Properties</span></div>
+      <div class="blade-title-bar">
+        <h1 id="blade-title">Password reset | Properties</h1>
+        <p id="blade-subtitle">Configure who can use self-service password reset (SSPR) in your directory.</p>
+      </div>
+
+      <!-- Command Bar -->
+      <div class="command-bar" id="cmd-bar">
+        <button class="cmd-btn primary" id="btn-save" onclick="saveBlade()" disabled>&#128190; Save</button>
+        <button class="cmd-btn" id="btn-discard" onclick="discardChanges()" disabled>&#10006; Discard</button>
+      </div>
+
+      <!-- BLADE: PROPERTIES -->
+      <div class="content-body blade-view" id="blade-properties">
+        <div class="callout">
+          <strong>AZ-104 Exam Tip:</strong> In Microsoft Entra ID Free, SSPR is available for cloud-only users when set to <strong>Selected</strong> (using a security group) or <strong>All</strong>. Password writeback to on-premises Active Directory requires Microsoft Entra ID P1 or P2.
+        </div>
+
+        <span class="section-label">Self service password reset enabled</span>
+        <div class="seg-group" id="sspr-scope-group">
+          <button class="seg-btn selected" data-val="None" onclick="setScope('None')">None</button>
+          <button class="seg-btn" data-val="Selected" onclick="setScope('Selected')">Selected</button>
+          <button class="seg-btn" data-val="All" onclick="setScope('All')">All</button>
+        </div>
+
+        <div id="selected-group-box" style="display:none; margin-bottom:18px;">
+          <span class="section-label">Select group</span>
+          <p class="help-text">Only security groups can be targeted for SSPR (Microsoft 365 groups are not supported for SSPR scoping).</p>
+          <select class="select-box" id="sspr-group-select" onchange="markDirty()">
+            <option value="">-- Select a security group --</option>
+            <option value="SG-SSPR-Pilot">SG-SSPR-Pilot (Members: test@contosolab.onmicrosoft.com, alex@contosolab.onmicrosoft.com)</option>
+            <option value="SG-IT-Helpdesk">SG-IT-Helpdesk (Members: admin@contosolab.onmicrosoft.com)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- BLADE: AUTHENTICATION METHODS -->
+      <div class="content-body blade-view" id="blade-methods" style="display:none;">
+        <div class="form-row">
+          <span class="section-label">Number of methods required to reset</span>
+          <p class="help-text">Choose whether users must verify 1 or 2 authentication methods before resetting their password.</p>
+          <div class="seg-group" id="methods-count-group">
+            <button class="seg-btn selected" data-val="1" onclick="setMethodCount(1)">1</button>
+            <button class="seg-btn" data-val="2" onclick="setMethodCount(2)">2</button>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <span class="section-label">Methods available to users</span>
+          <p class="help-text">Select the authentication methods users can register and use for SSPR.</p>
+          <label class="checkbox-row"><input type="checkbox" id="chk-app-notif" onchange="markDirty()"> Mobile app notification (Authenticator push)</label>
+          <label class="checkbox-row"><input type="checkbox" id="chk-app-code" checked onchange="markDirty()"> Mobile app code (6-digit TOTP)</label>
+          <label class="checkbox-row"><input type="checkbox" id="chk-email" checked onchange="markDirty()"> Email</label>
+          <label class="checkbox-row"><input type="checkbox" id="chk-phone" onchange="markDirty()"> Mobile phone (SMS / Voice call)</label>
+          <label class="checkbox-row"><input type="checkbox" id="chk-office" onchange="markDirty()"> Office phone</label>
+          <label class="checkbox-row"><input type="checkbox" id="chk-questions" onchange="markDirty()"> Security questions</label>
+        </div>
+
+        <div id="sec-questions-config" style="display:none; padding-left:24px; border-left:2px solid #edebe9; margin-bottom:16px;">
+          <div class="form-row">
+            <span class="section-label">Number of questions required to register (3 to 5)</span>
+            <input type="number" class="num-input" id="q-reg" min="3" max="5" value="3" onchange="markDirty()">
+          </div>
+          <div class="form-row">
+            <span class="section-label">Number of questions required to reset (3 to 5)</span>
+            <input type="number" class="num-input" id="q-reset" min="3" max="5" value="3" onchange="markDirty()">
+          </div>
+        </div>
+      </div>
+
+      <!-- BLADE: REGISTRATION -->
+      <div class="content-body blade-view" id="blade-registration" style="display:none;">
+        <div class="form-row">
+          <span class="section-label">Require users to register when signing in?</span>
+          <p class="help-text">Prompts enabled users to register their SSPR security info during their next interactive sign-in.</p>
+          <div class="seg-group" id="reg-require-group">
+            <button class="seg-btn selected" data-val="Yes" onclick="setRegRequire('Yes')">Yes</button>
+            <button class="seg-btn" data-val="No" onclick="setRegRequire('No')">No</button>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <span class="section-label">Number of days before users are asked to re-confirm their authentication information</span>
+          <p class="help-text">Enter a value between 0 and 730 days (0 disables re-confirmation prompts; default is 180).</p>
+          <input type="number" class="num-input" id="reg-days" min="0" max="730" value="180" onchange="markDirty()">
+        </div>
+      </div>
+
+      <!-- BLADE: NOTIFICATIONS -->
+      <div class="content-body blade-view" id="blade-notifications" style="display:none;">
+        <div class="form-row">
+          <span class="section-label">Notify users on password resets?</span>
+          <div class="seg-group" id="notif-user-group">
+            <button class="seg-btn selected" data-val="Yes" onclick="setToggle('notif-user-group', 'Yes')">Yes</button>
+            <button class="seg-btn" data-val="No" onclick="setToggle('notif-user-group', 'No')">No</button>
+          </div>
+        </div>
+        <div class="form-row">
+          <span class="section-label">Notify all admins when other admins reset their password?</span>
+          <div class="seg-group" id="notif-admin-group">
+            <button class="seg-btn" data-val="Yes" onclick="setToggle('notif-admin-group', 'Yes')">Yes</button>
+            <button class="seg-btn selected" data-val="No" onclick="setToggle('notif-admin-group', 'No')">No</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- BLADE: CUSTOMIZATION -->
+      <div class="content-body blade-view" id="blade-customization" style="display:none;">
+        <div class="form-row">
+          <span class="section-label">Customize helpdesk link</span>
+          <div class="seg-group" id="custom-link-group">
+            <button class="seg-btn" data-val="Yes" onclick="setToggle('custom-link-group', 'Yes')">Yes</button>
+            <button class="seg-btn selected" data-val="No" onclick="setToggle('custom-link-group', 'No')">No</button>
+          </div>
+        </div>
+        <div class="form-row">
+          <span class="section-label">Custom helpdesk email or URL</span>
+          <input type="text" class="select-box" id="custom-url-input" placeholder="https://support.contosolab.com" oninput="markDirty()">
+        </div>
+      </div>
+
+      <!-- BLADE: ON-PREMISES INTEGRATION -->
+      <div class="content-body blade-view" id="blade-onprem" style="display:none;">
+        <div class="callout warn">
+          <strong>Licensing &amp; Infrastructure Note:</strong> Password writeback requires <strong>Microsoft Entra ID P1 or P2</strong> and Microsoft Entra Connect Sync with the writeback feature enabled.
+        </div>
+        <div class="form-row">
+          <span class="section-label">Write back passwords to your on-premises directory?</span>
+          <div class="seg-group" id="writeback-group">
+            <button class="seg-btn" data-val="Yes" onclick="setToggle('writeback-group', 'Yes')">Yes</button>
+            <button class="seg-btn selected" data-val="No" onclick="setToggle('writeback-group', 'No')">No</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- BLADE: AUDIT LOGS -->
+      <div class="content-body blade-view" id="blade-audit" style="display:none;">
+        <p class="help-text">Recent directory audit events for Password Reset policy changes and user self-service resets.</p>
+        <table>
+          <thead>
+            <tr>
+              <th>Date / Time</th>
+              <th>Activity</th>
+              <th>Status</th>
+              <th>Initiated by</th>
+              <th>Target</th>
+            </tr>
+          </thead>
+          <tbody id="audit-tbody">
+            <tr>
+              <td>Initial Setup</td>
+              <td>SSPR Default Policy Loaded</td>
+              <td>Success</td>
+              <td>System</td>
+              <td>Directory Policy</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Right Lab Tasks Guide -->
+    <div class="guide-panel">
+      <h3>
+        <span>AZ-104 SSPR Lab Tasks</span>
+        <span id="progress-text">0/4 Done</span>
+      </h3>
+      <p style="font-size:12px; color:#605e5c; margin-bottom:12px;">Complete these tasks in the simulated Entra admin center, then switch to the End-User Portal tab to test!</p>
+
+      <div class="step-card" id="task-1">
+        <div class="step-title"><span>1. Enable SSPR Scope</span><span id="t1-icon">&#9744;</span></div>
+        <div class="step-desc">Go to <strong>Properties</strong>, select <strong>Selected</strong> (pick <code>SG-SSPR-Pilot</code>) or <strong>All</strong>, and click <strong>Save</strong>.</div>
+      </div>
+
+      <div class="step-card" id="task-2">
+        <div class="step-title"><span>2. Configure Auth Methods</span><span id="t2-icon">&#9744;</span></div>
+        <div class="step-desc">Go to <strong>Authentication methods</strong>, set methods required to <strong>1</strong> or <strong>2</strong>, select at least 2 available methods (e.g., Email + Mobile app code), and click <strong>Save</strong>.</div>
+      </div>
+
+      <div class="step-card" id="task-3">
+        <div class="step-title"><span>3. Enforce Registration</span><span id="t3-icon">&#9744;</span></div>
+        <div class="step-desc">Go to <strong>Registration</strong>, ensure <strong>Require users to register when signing in</strong> is <strong>Yes</strong>, set re-confirmation days (e.g., <code>90</code> or <code>180</code>), and click <strong>Save</strong>.</div>
+      </div>
+
+      <div class="step-card" id="task-4">
+        <div class="step-title"><span>4. Test User Registration &amp; Reset</span><span id="t4-icon">&#9744;</span></div>
+        <div class="step-desc">Switch to <strong>2. Test End-User Portal</strong> at the top, register security info for <code>test@contosolab.onmicrosoft.com</code>, and complete a password reset.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- VIEW 2: END-USER PORTAL (MYSIGNINS & AKA.MS/SSPR) -->
+  <div class="enduser-container" id="user-workspace" style="display:none;">
+    <div class="ms-card" id="eu-card">
+      <!-- Dynamic content injected by JS -->
+    </div>
+  </div>
+
+<script>
+  // Lab State
+  const state = {
+    scope: 'None',
+    group: '',
+    methodsRequired: 1,
+    methods: {
+      appNotif: false,
+      appCode: true,
+      email: true,
+      phone: false,
+      office: false,
+      questions: false
+    },
+    qReg: 3,
+    qReset: 3,
+    requireReg: 'Yes',
+    reconfirmDays: 180,
+    notifyUser: 'Yes',
+    notifyAdmin: 'No',
+    customLink: 'No',
+    customUrl: '',
+    writeback: 'No',
+    dirty: false,
+    currentBlade: 'properties',
+    tasks: { t1: false, t2: false, t3: false, t4: false },
+    // User simulation state
+    testUser: {
+      upn: 'test@contosolab.onmicrosoft.com',
+      password: 'OldPassword123!',
+      registered: false,
+      regEmail: '',
+      regPhone: '',
+      regAppCode: false,
+      regQuestion: ''
+    }
+  };
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.style.display = 'block';
+    setTimeout(() => { t.style.display = 'none'; }, 2800);
+  }
+
+  function addAudit(activity, status, actor, target) {
+    const tbody = document.getElementById('audit-tbody');
+    const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    const row = `<tr><td>${now}</td><td>${activity}</td><td>${status}</td><td>${actor}</td><td>${target}</td></tr>`;
+    tbody.insertAdjacentHTML('afterbegin', row);
+  }
+
+  function markDirty() {
+    state.dirty = true;
+    document.getElementById('btn-save').disabled = false;
+    document.getElementById('btn-discard').disabled = false;
+    document.getElementById('sec-questions-config').style.display =
+      document.getElementById('chk-questions').checked ? 'block' : 'none';
+  }
+
+  function clearDirty() {
+    state.dirty = false;
+    document.getElementById('btn-save').disabled = true;
+    document.getElementById('btn-discard').disabled = true;
+  }
+
+  function selectBlade(blade, el) {
+    if (state.dirty) {
+      if (!confirm('You have unsaved changes. Discard changes and switch blade?')) return;
+      discardChanges();
+    }
+    state.currentBlade = blade;
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    el.classList.add('active');
+
+    document.querySelectorAll('.blade-view').forEach(b => b.style.display = 'none');
+    document.getElementById('blade-' + blade).style.display = 'block';
+
+    const titles = {
+      properties: ['Properties', 'Password reset | Properties', 'Configure who can use self-service password reset (SSPR) in your directory.'],
+      methods: ['Authentication methods', 'Password reset | Authentication methods', 'Choose the number and types of authentication methods required for reset.'],
+      registration: ['Registration', 'Password reset | Registration', 'Configure whether users are required to register security info upon sign-in.'],
+      notifications: ['Notifications', 'Password reset | Notifications', 'Configure email notifications when passwords are reset.'],
+      customization: ['Customization', 'Password reset | Customization', 'Customize the helpdesk contact link shown to users during reset.'],
+      onprem: ['On-premises integration', 'Password reset | On-premises integration', 'Configure password writeback to on-premises Active Directory.'],
+      audit: ['Audit logs', 'Password reset | Audit logs', 'View directory audit logs for self-service password reset events.']
+    };
+
+    document.getElementById('crumb-current').textContent = titles[blade][0];
+    document.getElementById('blade-title').textContent = titles[blade][1];
+    document.getElementById('blade-subtitle').textContent = titles[blade][2];
+    document.getElementById('cmd-bar').style.display = blade === 'audit' ? 'none' : 'flex';
+  }
+
+  function setSegSelected(containerId, val) {
+    document.querySelectorAll(`#${containerId} .seg-btn`).forEach(btn => {
+      btn.classList.toggle('selected', btn.dataset.val === String(val));
+    });
+  }
+
+  function setScope(val) {
+    setSegSelected('sspr-scope-group', val);
+    document.getElementById('selected-group-box').style.display = val === 'Selected' ? 'block' : 'none';
+    markDirty();
+  }
+
+  function setMethodCount(val) {
+    setSegSelected('methods-count-group', val);
+    markDirty();
+  }
+
+  function setRegRequire(val) {
+    setSegSelected('reg-require-group', val);
+    markDirty();
+  }
+
+  function setToggle(groupId, val) {
+    setSegSelected(groupId, val);
+    markDirty();
+  }
+
+  function getSegVal(groupId) {
+    const sel = document.querySelector(`#${groupId} .seg-btn.selected`);
+    return sel ? sel.dataset.val : '';
+  }
+
+  function saveBlade() {
+    const b = state.currentBlade;
+    if (b === 'properties') {
+      const sc = getSegVal('sspr-scope-group');
+      const grp = document.getElementById('sspr-group-select').value;
+      if (sc === 'Selected' && !grp) {
+        alert('Please select a security group before saving.');
+        return;
+      }
+      state.scope = sc;
+      state.group = grp;
+      updateStatusBadge();
+      addAudit(`Updated SSPR Scope to ${sc}${sc === 'Selected' ? ' (' + grp + ')' : ''}`, 'Success', 'admin@contosolab.onmicrosoft.com', 'Password Reset Policy');
+      if (sc === 'Selected' || sc === 'All') completeTask('t1');
+    } else if (b === 'methods') {
+      const count = parseInt(getSegVal('methods-count-group'), 10);
+      const m = {
+        appNotif: document.getElementById('chk-app-notif').checked,
+        appCode: document.getElementById('chk-app-code').checked,
+        email: document.getElementById('chk-email').checked,
+        phone: document.getElementById('chk-phone').checked,
+        office: document.getElementById('chk-office').checked,
+        questions: document.getElementById('chk-questions').checked
+      };
+      const enabledCount = Object.values(m).filter(Boolean).length;
+      if (enabledCount < count) {
+        alert(`You selected ${count} required method(s), so you must enable at least ${count} available method(s).`);
+        return;
+      }
+      state.methodsRequired = count;
+      state.methods = m;
+      state.qReg = parseInt(document.getElementById('q-reg').value, 10) || 3;
+      state.qReset = parseInt(document.getElementById('q-reset').value, 10) || 3;
+      addAudit(`Updated SSPR Methods (Required: ${count}, Enabled: ${enabledCount})`, 'Success', 'admin@contosolab.onmicrosoft.com', 'Password Reset Policy');
+      if (enabledCount >= 2) completeTask('t2');
+    } else if (b === 'registration') {
+      state.requireReg = getSegVal('reg-require-group');
+      state.reconfirmDays = parseInt(document.getElementById('reg-days').value, 10) || 180;
+      addAudit(`Updated SSPR Registration (Require: ${state.requireReg}, Days: ${state.reconfirmDays})`, 'Success', 'admin@contosolab.onmicrosoft.com', 'Password Reset Policy');
+      if (state.requireReg === 'Yes') completeTask('t3');
+    } else if (b === 'notifications') {
+      state.notifyUser = getSegVal('notif-user-group');
+      state.notifyAdmin = getSegVal('notif-admin-group');
+      addAudit('Updated SSPR Notification Settings', 'Success', 'admin@contosolab.onmicrosoft.com', 'Password Reset Policy');
+    } else if (b === 'customization') {
+      state.customLink = getSegVal('custom-link-group');
+      state.customUrl = document.getElementById('custom-url-input').value;
+      addAudit('Updated SSPR Customization Settings', 'Success', 'admin@contosolab.onmicrosoft.com', 'Password Reset Policy');
+    } else if (b === 'onprem') {
+      state.writeback = getSegVal('writeback-group');
+      addAudit(`Updated Password Writeback to ${state.writeback}`, 'Success', 'admin@contosolab.onmicrosoft.com', 'Password Reset Policy');
+    }
+
+    clearDirty();
+    showToast('Password reset policy saved.');
+  }
+
+  function discardChanges() {
+    setSegSelected('sspr-scope-group', state.scope);
+    document.getElementById('selected-group-box').style.display = state.scope === 'Selected' ? 'block' : 'none';
+    document.getElementById('sspr-group-select').value = state.group;
+
+    setSegSelected('methods-count-group', state.methodsRequired);
+    document.getElementById('chk-app-notif').checked = state.methods.appNotif;
+    document.getElementById('chk-app-code').checked = state.methods.appCode;
+    document.getElementById('chk-email').checked = state.methods.email;
+    document.getElementById('chk-phone').checked = state.methods.phone;
+    document.getElementById('chk-office').checked = state.methods.office;
+    document.getElementById('chk-questions').checked = state.methods.questions;
+    document.getElementById('sec-questions-config').style.display = state.methods.questions ? 'block' : 'none';
+
+    setSegSelected('reg-require-group', state.requireReg);
+    document.getElementById('reg-days').value = state.reconfirmDays;
+    clearDirty();
+  }
+
+  function updateStatusBadge() {
+    const b = document.getElementById('status-badge');
+    if (state.scope === 'None') {
+      b.className = 'badge badge-off';
+      b.textContent = 'None (Disabled)';
+    } else {
+      b.className = 'badge badge-on';
+      b.textContent = state.scope === 'Selected' ? `Enabled (${state.group})` : 'Enabled (All Users)';
+    }
+  }
+
+  function completeTask(id) {
+    state.tasks[id] = true;
+    document.getElementById('task-' + id.replace('t', '')).classList.add('done');
+    document.getElementById(id + '-icon').innerHTML = '&#9989;';
+    const doneCount = Object.values(state.tasks).filter(Boolean).length;
+    document.getElementById('progress-text').textContent = `${doneCount}/4 Done`;
+  }
+
+  function switchView(view) {
+    document.getElementById('tab-admin').classList.toggle('active', view === 'admin');
+    document.getElementById('tab-user').classList.toggle('active', view === 'user');
+    document.getElementById('admin-workspace').style.display = view === 'admin' ? 'flex' : 'none';
+    document.getElementById('user-workspace').style.display = view === 'user' ? 'flex' : 'none';
+    if (view === 'user') renderEndUserLogin();
+  }
+
+  function isTestUserEligible() {
+    if (state.scope === 'All') return true;
+    if (state.scope === 'Selected' && state.group === 'SG-SSPR-Pilot') return true;
+    return false;
+  }
+
+  /* END-USER PORTAL FLOWS */
+  function msHeader() {
+    return `<div class="ms-logo">
+      <div class="ms-squares"><div class="ms-sq1"></div><div class="ms-sq2"></div><div class="ms-sq3"></div><div class="ms-sq4"></div></div>
+      <span>Microsoft</span>
+    </div>`;
+  }
+
+  function renderEndUserLogin() {
+    const card = document.getElementById('eu-card');
+    card.innerHTML = `
+      ${msHeader()}
+      <h2>Sign in</h2>
+      <p>Use your lab test account (<code>test@contosolab.onmicrosoft.com</code>) to test sign-in registration or password reset.</p>
+      <input type="text" class="ms-input" id="eu-upn" value="${state.testUser.upn}" placeholder="Email, phone, or Skype">
+      <div><a class="ms-link" onclick="startSsprReset()">Forgot my password (aka.ms/sspr)</a></div>
+      <div class="ms-btn-row">
+        <button class="ms-btn primary" onclick="handleEuNext()">Next</button>
+      </div>
+    `;
+  }
+
+  function handleEuNext() {
+    const upn = document.getElementById('eu-upn').value.trim();
+    if (!upn) return;
+    const card = document.getElementById('eu-card');
+    card.innerHTML = `
+      ${msHeader()}
+      <div style="font-size:12px; color:#605e5c; margin-bottom:8px;">&#8592; ${upn}</div>
+      <h2>Enter password</h2>
+      <p style="font-size:12px; color:#605e5c;">Current simulated password: <code>${state.testUser.password}</code></p>
+      <input type="password" class="ms-input" id="eu-pwd" value="${state.testUser.password}" placeholder="Password">
+      <div><a class="ms-link" onclick="startSsprReset()">Forgot my password</a></div>
+      <div class="ms-btn-row">
+        <button class="ms-btn secondary" onclick="renderEndUserLogin()">Back</button>
+        <button class="ms-btn primary" onclick="handleEuSignIn()">Sign in</button>
+      </div>
+    `;
+  }
+
+  function handleEuSignIn() {
+    const pwd = document.getElementById('eu-pwd').value;
+    if (pwd !== state.testUser.password) {
+      alert('Incorrect password! Use the simulated password shown or click "Forgot my password".');
+      return;
+    }
+    if (isTestUserEligible() && state.requireReg === 'Yes' && !state.testUser.registered) {
+      renderMoreInfoRequired();
+    } else {
+      renderMySignInsDashboard();
+    }
+  }
+
+  function renderMoreInfoRequired() {
+    const card = document.getElementById('eu-card');
+    card.innerHTML = `
+      ${msHeader()}
+      <h2>More information required</h2>
+      <p>Your organization needs more information to keep your account secure (triggered because <strong>Require users to register when signing in</strong> is set to <strong>Yes</strong>).</p>
+      <div class="callout">
+        You must register at least <strong>${state.methodsRequired}</strong> authentication method(s) allowed by your administrator.
+      </div>
+      <div class="ms-btn-row">
+        <button class="ms-btn primary" onclick="renderRegistrationWizard()">Next</button>
+      </div>
+    `;
+  }
+
+  function renderRegistrationWizard() {
+    const m = state.methods;
+    let fields = '';
+    if (m.email) {
+      fields += `<div style="margin-bottom:12px;">
+        <label class="section-label">Authentication Email</label>
+        <input type="email" class="ms-input" id="reg-email-val" placeholder="test.personal@example.com" value="test.personal@example.com">
+      </div>`;
+    }
+    if (m.phone || m.office) {
+      fields += `<div style="margin-bottom:12px;">
+        <label class="section-label">Authentication Phone</label>
+        <input type="text" class="ms-input" id="reg-phone-val" placeholder="+1 555 019 2834" value="+1 555 019 2834">
+      </div>`;
+    }
+    if (m.appCode || m.appNotif) {
+      fields += `<div style="margin-bottom:12px;">
+        <label class="checkbox-row"><input type="checkbox" id="reg-app-chk" checked> Pair Microsoft Authenticator App (Simulated QR Scan Complete)</label>
+      </div>`;
+    }
+    if (m.questions) {
+      fields += `<div style="margin-bottom:12px;">
+        <label class="section-label">Security Question: What city were you born in?</label>
+        <input type="text" class="ms-input" id="reg-q-val" placeholder="Answer" value="Seattle">
+      </div>`;
+    }
+
+    const card = document.getElementById('eu-card');
+    card.innerHTML = `
+      ${msHeader()}
+      <h2>Keep your account secure</h2>
+      <p>Register your security verification methods (${state.methodsRequired} required by policy):</p>
+      ${fields || '<p style="color:#a4262c;">No authentication methods are enabled in Admin Portal!</p>'}
+      <div class="ms-btn-row">
+        <button class="ms-btn primary" onclick="saveUserRegistration()">Done</button>
+      </div>
+    `;
+  }
+
+  function saveUserRegistration() {
+    let count = 0;
+    const emailEl = document.getElementById('reg-email-val');
+    if (emailEl && emailEl.value.trim()) { state.testUser.regEmail = emailEl.value.trim(); count++; }
+    const phoneEl = document.getElementById('reg-phone-val');
+    if (phoneEl && phoneEl.value.trim()) { state.testUser.regPhone = phoneEl.value.trim(); count++; }
+    const appEl = document.getElementById('reg-app-chk');
+    if (appEl && appEl.checked) { state.testUser.regAppCode = true; count++; }
+    const qEl = document.getElementById('reg-q-val');
+    if (qEl && qEl.value.trim()) { state.testUser.regQuestion = qEl.value.trim(); count++; }
+
+    if (count < state.methodsRequired) {
+      alert(`Policy requires registering at least ${state.methodsRequired} method(s). You provided ${count}.`);
+      return;
+    }
+
+    state.testUser.registered = true;
+    addAudit('User registered security info for SSPR', 'Success', state.testUser.upn, state.testUser.upn);
+    renderMySignInsDashboard();
+  }
+
+  function renderMySignInsDashboard() {
+    const card = document.getElementById('eu-card');
+    card.innerHTML = `
+      ${msHeader()}
+      <h2>My Sign-Ins | Security info</h2>
+      <p>Signed in as <strong>${state.testUser.upn}</strong></p>
+      <div class="callout ${state.testUser.registered ? 'success' : 'warn'}">
+        <strong>SSPR Registration Status:</strong> ${state.testUser.registered ? 'Registered & Ready for Self-Service Password Reset' : 'Not Registered Yet'}
+      </div>
+      <div style="font-size:12px; margin-bottom:16px; line-height:1.6;">
+        <div><strong>Email:</strong> ${state.testUser.regEmail || 'Not set'}</div>
+        <div><strong>Phone:</strong> ${state.testUser.regPhone || 'Not set'}</div>
+        <div><strong>Authenticator App:</strong> ${state.testUser.regAppCode ? 'Configured' : 'Not set'}</div>
+        <div><strong>Security Questions:</strong> ${state.testUser.regQuestion ? 'Configured' : 'Not set'}</div>
+      </div>
+      <div class="ms-btn-row" style="justify-content:space-between;">
+        <button class="ms-btn secondary" onclick="renderEndUserLogin()">Sign out</button>
+        <button class="ms-btn primary" onclick="startSsprReset()">Test Password Reset</button>
+      </div>
+    `;
+  }
+
+  function startSsprReset() {
+    const card = document.getElementById('eu-card');
+    if (!isTestUserEligible()) {
+      addAudit('Self-service password reset blocked (User not in SSPR scope)', 'Failure', state.testUser.upn, state.testUser.upn);
+      card.innerHTML = `
+        ${msHeader()}
+        <h2>Get back into your account</h2>
+        <div class="callout warn">
+          <strong>You can't reset your own password because password reset isn't properly set up for your organization.</strong><br><br>
+          <em>Lab Hint:</em> Go back to <strong>1. Admin Portal &gt; Properties</strong>, set SSPR to <strong>Selected</strong> (with <code>SG-SSPR-Pilot</code>) or <strong>All</strong>, and click <strong>Save</strong>.
+        </div>
+        <div class="ms-btn-row">
+          <button class="ms-btn secondary" onclick="renderEndUserLogin()">Back to Sign-in</button>
+        </div>
+      `;
+      return;
+    }
+
+    if (!state.testUser.registered) {
+      card.innerHTML = `
+        ${msHeader()}
+        <h2>Get back into your account</h2>
+        <div class="callout warn">
+          <strong>You haven't registered for password reset yet.</strong><br><br>
+          Sign in with your existing password first so the registration prompt can enroll your security info!
+        </div>
+        <div class="ms-btn-row">
+          <button class="ms-btn primary" onclick="renderEndUserLogin()">Go to Sign-in</button>
+        </div>
+      `;
+      return;
+    }
+
+    // Build verification steps based on registered methods
+    let checks = '';
+    if (state.testUser.regEmail && state.methods.email) {
+      checks += `<label class="checkbox-row"><input type="checkbox" class="ver-chk" checked> Verify Email code sent to <code>${state.testUser.regEmail}</code> (Simulated Code: 482910)</label>`;
+    }
+    if (state.testUser.regPhone && (state.methods.phone || state.methods.office)) {
+      checks += `<label class="checkbox-row"><input type="checkbox" class="ver-chk"> Verify SMS code sent to <code>${state.testUser.regPhone}</code> (Simulated Code: 773104)</label>`;
+    }
+    if (state.testUser.regAppCode && (state.methods.appCode || state.methods.appNotif)) {
+      checks += `<label class="checkbox-row"><input type="checkbox" class="ver-chk"> Approve Authenticator prompt / enter 6-digit code</label>`;
+    }
+    if (state.testUser.regQuestion && state.methods.questions) {
+      checks += `<label class="checkbox-row"><input type="checkbox" class="ver-chk"> Answer Security Question ("Seattle")</label>`;
+    }
+
+    card.innerHTML = `
+      ${msHeader()}
+      <h2>Verification step 1</h2>
+      <p>Your policy requires verifying <strong>${state.methodsRequired}</strong> method(s) for <strong>${state.testUser.upn}</strong>:</p>
+      ${checks}
+      <div class="ms-btn-row">
+        <button class="ms-btn secondary" onclick="renderEndUserLogin()">Cancel</button>
+        <button class="ms-btn primary" onclick="verifySsprStep()">Verify</button>
+      </div>
+    `;
+  }
+
+  function verifySsprStep() {
+    const checkedCount = document.querySelectorAll('.ver-chk:checked').length;
+    if (checkedCount < state.methodsRequired) {
+      alert(`Please complete at least ${state.methodsRequired} verification method(s) required by your SSPR policy.`);
+      return;
+    }
+
+    const card = document.getElementById('eu-card');
+    card.innerHTML = `
+      ${msHeader()}
+      <h2>Choose a new password</h2>
+      <p>Enter and confirm a new password for <strong>${state.testUser.upn}</strong>:</p>
+      <input type="password" class="ms-input" id="new-pwd-1" placeholder="Enter new password" value="NewAzurePass2026!">
+      <input type="password" class="ms-input" id="new-pwd-2" placeholder="Confirm new password" value="NewAzurePass2026!">
+      <div class="ms-btn-row">
+        <button class="ms-btn primary" onclick="finishSsprReset()">Finish</button>
+      </div>
+    `;
+  }
+
+  function finishSsprReset() {
+    const p1 = document.getElementById('new-pwd-1').value;
+    const p2 = document.getElementById('new-pwd-2').value;
+    if (!p1 || p1 !== p2) {
+      alert('Passwords do not match.');
+      return;
+    }
+    state.testUser.password = p1;
+    addAudit('Self-service password reset succeeded', 'Success', state.testUser.upn, state.testUser.upn);
+    if (state.notifyUser === 'Yes') {
+      addAudit('Sent password reset confirmation email to user', 'Success', 'System', state.testUser.upn);
+    }
+    completeTask('t4');
+
+    const card = document.getElementById('eu-card');
+    card.innerHTML = `
+      ${msHeader()}
+      <h2>Your password has been reset</h2>
+      <div class="callout success">
+        <strong>Success!</strong> Your password was reset via SSPR.<br>
+        ${state.notifyUser === 'Yes' ? 'An email notification was sent to your alternate email.' : ''}
+      </div>
+      <p>You can now sign in with your new password or inspect the <strong>Audit logs</strong> blade in the Admin Portal.</p>
+      <div class="ms-btn-row">
+        <button class="ms-btn primary" onclick="renderEndUserLogin()">Sign in with new password</button>
+      </div>
+    `;
+  }
+
+  function resetLab() {
+    location.reload();
+  }
+</script>
+</body>
+</html>
